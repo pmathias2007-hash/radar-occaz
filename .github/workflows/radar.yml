@@ -27,6 +27,7 @@ jobs:
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       TZ: Europe/Zurich
+      PYTHONUNBUFFERED: "1"      # journaux en direct
     steps:
       - uses: actions/checkout@v4
 
