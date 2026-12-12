@@ -47,9 +47,15 @@ def excluded(lst: dict, cfg: dict) -> bool:
     return any(N.has_word(text, w) for w in cfg["mots_exclus"])
 
 
-def run_jobs(jobs, db: PriceDB, cfg: dict, alerts: bool, stats: dict) -> None:
+def run_jobs(jobs, db: PriceDB, cfg: dict, alerts: bool, stats: dict, deadline: float | None = None) -> None:
     fails = db.meta.setdefault("fails", {})
+    run_fails: dict = {}          # échecs pendant CE passage
     for name, url, parser in jobs:
+        if deadline and time.time() > deadline:
+            print("Temps écoulé, on s'arrête là pour ce passage.")
+            break
+        if run_fails.get(name, 0) >= 2 and not stats.get(name):
+            continue              # site bloqué : inutile d'insister sur les pages suivantes
         try:
             html = sources.http_get(url)
             listings = parser(html)
@@ -57,11 +63,13 @@ def run_jobs(jobs, db: PriceDB, cfg: dict, alerts: bool, stats: dict) -> None:
                 raise RuntimeError("0 annonce lue (le site a peut-être changé)")
             stats.setdefault(name, 0)
             stats[name] += len(listings)
+            print(f"[{name}] {len(listings)} annonces lues")
             if fails.get(name, 0) >= FAIL_ALERT_AFTER:
                 telegram.send_text(f"✅ {name} fonctionne de nouveau.")
             fails[name] = 0
         except Exception as e:
             fails[name] = fails.get(name, 0) + 1
+            run_fails[name] = run_fails.get(name, 0) + 1
             print(f"[{name}] échec #{fails[name]} : {e}")
             if fails[name] == FAIL_ALERT_AFTER:
                 telegram.send_text(f"⚠️ <b>{name}</b> ne répond plus depuis {FAIL_ALERT_AFTER} essais.\n"
@@ -121,7 +129,9 @@ def bootstrap(db: PriceDB, cfg: dict):
     telegram.send_text("🚀 <b>Radar Occaz démarre.</b>\nJe remplis la base de prix (environ 10 min). "
                        "Aucune alerte pendant ce temps, c'est normal.")
     stats: dict = {}
-    run_jobs(sources.build_jobs(cfg, pages=BOOTSTRAP_PAGES), db, cfg, alerts=False, stats=stats)
+    run_jobs(sources.build_jobs(cfg, pages=BOOTSTRAP_PAGES), db, cfg, alerts=False, stats=stats,
+             deadline=time.time() + 12 * 60)
+    db.meta["fails"] = {}  # les échecs du démarrage sont dans le rapport, pas besoin d'alerte en plus
     db.meta["bootstrapped"] = time.time()
     db.save()
     lines = [f"✅ {name} : {n} annonces lues" for name, n in sorted(stats.items())]
