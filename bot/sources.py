@@ -25,7 +25,7 @@ USER_AGENTS = [
 _session = requests.Session()
 
 
-def http_get(url: str, timeout: int = 25) -> str:
+def http_get(url: str, timeout: int = 15) -> str:
     headers = {
         "User-Agent": random.choice(USER_AGENTS),
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
@@ -40,7 +40,8 @@ def http_get(url: str, timeout: int = 25) -> str:
             last = f"HTTP {r.status_code} ({len(r.text)} octets)"
         except requests.RequestException as e:  # réseau
             last = str(e)[:150]
-        time.sleep(3 + attempt * 4)
+        if attempt == 0:
+            time.sleep(2)
     raise RuntimeError(last or "erreur inconnue")
 
 
