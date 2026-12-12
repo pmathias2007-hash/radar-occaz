@@ -1,0 +1,69 @@
+name: Radar Occaz
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"     # relance toutes les 20 minutes (chaque run scanne en boucle ~18 min)
+  workflow_dispatch:            # bouton "Run workflow" pour lancer à la main
+    inputs:
+      mode:
+        description: "normal = scan, test = message de test Telegram"
+        default: normal
+        type: choice
+        options: [normal, test]
+
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write               # pour nettoyer les vieux caches
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TZ: Europe/Zurich
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Test Telegram
+        if: github.event.inputs.mode == 'test'
+        run: python -m bot.main --test-telegram
+
+      - name: Récupérer la base de prix
+        if: github.event.inputs.mode != 'test'
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: radar-db-${{ github.run_id }}
+          restore-keys: radar-db-
+
+      - name: Scanner les annonces
+        if: github.event.inputs.mode != 'test'
+        run: python -m bot.main --minutes 18
+
+      - name: Sauvegarder la base de prix
+        if: always() && github.event.inputs.mode != 'test'
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: radar-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Supprimer les vieux caches (garde les 5 derniers)
+        if: always() && github.event.inputs.mode != 'test'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --key radar-db- --sort created_at --order desc --limit 100 --json id --jq '.[5:][].id' \
+            | xargs -r -n1 gh cache delete --repo "$GITHUB_REPOSITORY" || true
