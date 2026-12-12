@@ -1,0 +1,112 @@
+# =====================================================================
+#  RADAR OCCAZ – réglages du bot
+#  Tu peux modifier ce fichier directement sur GitHub (icône crayon ✏️).
+#  Les lignes qui commencent par # sont des commentaires (ignorées).
+# =====================================================================
+
+# --- Budget ----------------------------------------------------------
+voitures:
+  prix_min: 1000        # en dessous, c'est souvent une épave ou une arnaque
+  prix_max: 11000       # ton budget ~10'000 + une petite marge
+motos_scooters:
+  prix_min: 500
+  prix_max: 11000
+
+# --- Qu'est-ce qu'une "bonne affaire" ? --------------------------------
+# 0.85 = prix au moins 15 % sous le prix moyen d'annonces comparables.
+# Mets 0.80 pour moins d'alertes (mais plus juteuses), 0.90 pour plus d'alertes.
+seuil_bonne_affaire: 0.85
+seuil_super_affaire: 0.70     # 🔥🔥 au moins 30 % sous le marché
+
+# Nombre minimum d'annonces comparables pour faire confiance au prix de référence
+comparables_min: 5
+
+# --- Rythme -----------------------------------------------------------
+minutes_entre_deux_scans: 4
+
+# --- Sites à surveiller (true = oui, false = non) ---------------------
+sites:
+  autoscout24: true
+  motoscout24: true
+  tutti: true
+  anibis: true
+  ricardo: true
+
+# Ricardo : les enchères démarrent souvent à 1 CHF -> on ne garde que
+# les annonces avec "Achat direct" (prix fixe), sinon faux positifs.
+ricardo_achat_direct_seulement: true
+
+# --- Mots qui EXCLUENT une annonce (minuscules, FR/DE/IT) --------------
+# Pour revendre "dans l'état", on évite les véhicules à réparer.
+mots_exclus:
+  # véhicules à réparer / pour pièces
+  - pour pièces
+  - pour pieces
+  - pour bricoleur
+  - bastler
+  - ersatzteil
+  - motorschaden
+  - moteur hs
+  - moteur cassé
+  - getriebeschaden
+  - boîte hs
+  - défectueux
+  - defekt
+  - en panne
+  - nicht fahrbereit
+  - non roulant
+  - accidenté
+  - unfallauto
+  - unfallfahrzeug
+  - hagelschaden
+  - grêlé
+  - export
+  # pas des ventes : annonces d'achat, location, leasing
+  - kaufe
+  - ankauf
+  - j'achète
+  - achète
+  - achat de voiture
+  - achat auto
+  - suche
+  - cherche
+  - compro
+  - leasingübernahme
+  - reprise de leasing
+  - miete
+  - location
+  # trop petit pour toi (vélomoteurs, etc.)
+  - mofa
+  - töffli
+  - vélomoteur
+  - velomoteur
+  - piaggio ciao
+  - puch maxi
+  - pocket bike
+  - minimoto
+  - trottinette
+
+# --- Mots qui ne bloquent pas, mais ajoutent un ⚠️ dans l'alerte ------
+mots_attention:
+  - sans expertise
+  - non expertisé
+  - ohne mfk
+  - ab platz
+  - mfk abgelaufen
+  - expertise échue
+  - sans mfk
+  - pas expertisé
+
+# --- Signes d'un vendeur pressé (souvent négociable) → ajoute ⏱ -------
+mots_vendeur_presse:
+  - urgent
+  - dringend
+  - cause départ
+  - cause déménagement
+  - wegen umzug
+  - wegzug
+  - auswanderung
+  - schnell weg
+  - à discuter
+  - vhb
+  - prix à discuter
